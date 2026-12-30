@@ -49,6 +49,23 @@ python witness.py drill --port 8000 --write-test-data --save new-trace.json
 
 The live drill leaves synthetic tickets in that server. It is loopback-only and bounded. The initial HTTP response is deliberately disregarded, not lost in transit. The companion ServiceOps Playwright tests actually interrupt the browser response after commit. This small lab covers no regional failover, sustained load, cloud databases or external payments. It makes no exactly-once guarantee beyond the observed service contract.
 
+## Can one old writer break a retry?
+
+Yes, in this lab. Start the old and patched backends **in sequence** on the same disposable database. Give each of the four pairs its own database. Send a POST to the first server, stop it and retry the same payload and key on the second server. Run with the original and patched backend directories as separate arguments.
+
+```sh
+python compatibility.py ../serviceops-original/backend ../serviceops-workbench/backend
+```
+
+| Original writer | Retry writer | Retry HTTP | Tickets / creation events |
+|---|---|---:|---:|
+| Old | Old | 201 | 2 / 2 |
+| Old | New | 201 | 2 / 2 |
+| New | Old | 201 | 2 / 2 |
+| New | New | 200 | 1 / 1 |
+
+[Captured matrix](examples/compatibility.json). The old server ignores the key. It can either miss recording it or fail to look it up. Upgrade every writer first, including rollback candidates. Verify a keyed replay through each version before enabling client retries. Treat pre-upgrade submissions without stored keys as unresolved and reconcile them before replaying. If a rollback requires the original server, hold keyed retries until a compatible writer is available. Retain the mapping when backing up and restoring. Never deduplicate by title alone.
+
 ## Next experiment
 
-Run one keyed submission across an actual bad rollout and rollback in an isolated cluster. Preserve the operation key across versions, compare old and new writers, and record all commit and readback evidence. Add a failing mixed-version control before claiming rollback safety.
+Run one keyed submission across an actual bad rollout and rollback in an isolated cluster. Preserve the operation key across versions and record commit and readback evidence. The current experiment uses sequential processes on loopback and makes no claim about traffic through a cluster.

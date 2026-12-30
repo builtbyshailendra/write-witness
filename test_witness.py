@@ -18,6 +18,31 @@ class CheckEvidence(unittest.TestCase):
     def test_patched_service(self):
         self.expect("PASS")
 
+    def test_restore_negative_control_is_explicit(self):
+        report = json.loads((self.examples / "recovery.json").read_text())
+        self.assertEqual(report["live_retries"], "PASS")
+        self.assertEqual(len(report["restores"]), 2)
+        by_case = {row["case"]: row for row in report["restores"]}
+        for name, count in (("complete", 1), ("missing_keys", 2)):
+            row = by_case[name]
+            self.assertTrue(row["tickets_and_events_match_before"])
+            self.assertEqual((row["tickets_after"], row["events_after"]), (count, count))
+            self.assertEqual(row["original_id"] == row["returned_id"], count == 1)
+            self.assertEqual(row["keys_before"], int(count == 1))
+            self.assertEqual(row["retry_http"], 200 if count == 1 else 201)
+
+    def test_version_matrix_covers_both_directions(self):
+        rows = json.loads((self.examples / "compatibility.json").read_text())
+        self.assertEqual(len(rows), 4)
+        self.assertEqual({(r["first"], r["retry"]) for r in rows},
+                         {(a, b) for a in ("old", "new") for b in ("old", "new")})
+        for row in rows:
+            supported = row["first"] == row["retry"] == "new"
+            count = 1 if supported else 2
+            self.assertEqual((row["tickets"], row["creation_events"]), (count, count))
+            self.assertEqual(row["same_ticket"], supported)
+            self.assertEqual(row["retry_http"], 200 if supported else 201)
+
     def test_baseline_readiness_succeeds_while_writes_duplicate(self):
         self.trace = json.loads((self.examples / "before.json").read_text())
         self.assertEqual(self.trace["ready"], [200, 200])

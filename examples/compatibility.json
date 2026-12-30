@@ -1,0 +1,34 @@
+[
+  {
+    "first": "old",
+    "retry": "old",
+    "retry_http": 201,
+    "same_ticket": false,
+    "tickets": 2,
+    "creation_events": 2
+  },
+  {
+    "first": "old",
+    "retry": "new",
+    "retry_http": 201,
+    "same_ticket": false,
+    "tickets": 2,
+    "creation_events": 2
+  },
+  {
+    "first": "new",
+    "retry": "old",
+    "retry_http": 201,
+    "same_ticket": false,
+    "tickets": 2,
+    "creation_events": 2
+  },
+  {
+    "first": "new",
+    "retry": "new",
+    "retry_http": 200,
+    "same_ticket": true,
+    "tickets": 1,
+    "creation_events": 1
+  }
+]
