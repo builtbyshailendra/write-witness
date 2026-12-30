@@ -1,0 +1,109 @@
+{
+  "schema": 1,
+  "fault": "discard_first_ack",
+  "retries": 7,
+  "ready": [
+    200,
+    200
+  ],
+  "attempts": [
+    {
+      "http": 201,
+      "id": 1
+    },
+    {
+      "http": 201,
+      "id": 8
+    },
+    {
+      "http": 201,
+      "id": 3
+    },
+    {
+      "http": 201,
+      "id": 4
+    },
+    {
+      "http": 201,
+      "id": 7
+    },
+    {
+      "http": 201,
+      "id": 2
+    },
+    {
+      "http": 201,
+      "id": 6
+    },
+    {
+      "http": 201,
+      "id": 5
+    }
+  ],
+  "rows": [
+    {
+      "id": 9,
+      "matches": false,
+      "events": [
+        "created"
+      ]
+    },
+    {
+      "id": 8,
+      "matches": true,
+      "events": [
+        "created"
+      ]
+    },
+    {
+      "id": 7,
+      "matches": true,
+      "events": [
+        "created"
+      ]
+    },
+    {
+      "id": 6,
+      "matches": true,
+      "events": [
+        "created"
+      ]
+    },
+    {
+      "id": 5,
+      "matches": true,
+      "events": [
+        "created"
+      ]
+    },
+    {
+      "id": 4,
+      "matches": true,
+      "events": [
+        "created"
+      ]
+    },
+    {
+      "id": 3,
+      "matches": true,
+      "events": [
+        "created"
+      ]
+    },
+    {
+      "id": 2,
+      "matches": true,
+      "events": [
+        "created"
+      ]
+    },
+    {
+      "id": 1,
+      "matches": true,
+      "events": [
+        "created"
+      ]
+    }
+  ],
+  "conflict": 201
+}

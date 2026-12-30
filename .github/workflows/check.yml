@@ -1,0 +1,19 @@
+name: Check saved evidence
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  evidence:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest -v
+      - run: python witness.py check examples/after.json
+      - name: Require the baseline to fail for a contract violation
+        run: |
+          status=0
+          python witness.py check examples/before.json || status=$?
+          test "$status" -eq 1

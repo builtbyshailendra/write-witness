@@ -1,0 +1,54 @@
+# Write Witness
+
+**Would a retry create another ticket after a restore?** Open [the five-panel walkthrough](index.html) locally, or replay the captured results below. Both restored PostgreSQL databases contained exactly the original support ticket and its audit event. Only one remembered the submission key.
+
+| Disposable PostgreSQL 16.15 restore | Original ID | Returned ID | HTTP | Final tickets | Final creation events |
+|---|---:|---:|---:|---:|---:|
+| Complete | 1 | 1 | 200 | 1 | 1 |
+| Intentionally omitted intake key data | 1 | 2 | 201 | 2 | 2 |
+
+[Captured restore results](examples/recovery.json) · [Run the experiment](recovery_demo.py)
+
+## Replay offline in 30 seconds
+
+Use Python 3.10 or later. No installation, database or network required for these commands.
+
+```sh
+python -m unittest -q
+python witness.py check examples/before.json
+python witness.py check examples/after.json
+```
+
+The first trace deliberately exits 1. The second exits 0. Missing or inconsistent observations exit 2. Keep a broken run separate from a failed assertion. The checker evaluates the observations you supply. It cannot authenticate a trace or prove it includes a complete database.
+
+The two JSON traces above cover a **different test** from the two restores. One initial POST is followed by seven concurrent same-input retries, then one changed-input submission under the same key. The observer sees the first reply but the retries do not use it. Both readiness probes passed in both runs.
+
+| ServiceOps version | IDs across 8 same-input calls | Changed-input HTTP | Tickets after all 9 calls |
+|---|---:|---:|---:|
+| Original 6f4f945 | 8 | 201 | 9 |
+| Patched 07cab4a | 1 | 409 | 1 |
+
+The tests use a single lab actor, an isolated API with an unpaginated request list, no other writers and synthetic records. A valid replay must return the original ticket ID, one matching record, one creation event, and refuse changed input. A different API contract needs its own adapter. Failed HTTP observations outside the expected protocol are incomplete evidence.
+
+## Reproduce with PostgreSQL
+
+Use the trusted local ServiceOps Workbench backend containing retry support (commit 07cab4a or equivalent). The review pack contains its patch against public commit 6f4f9455dbcd175553ee3ac08762c44ea9c97d1c. Prepare a separate Python 3.12 virtual environment with the backend's pinned dependencies. Put PostgreSQL 16 client and server tools on PATH. Run as an unprivileged user.
+
+```sh
+python -m pip install -r ../serviceops-workbench/backend/requirements.txt
+python recovery_demo.py ../serviceops-workbench/backend
+```
+
+The demonstration creates a password-protected temporary loopback cluster, runs a live retry drill, seeds a separate database, makes two dumps and restores into fresh databases. The second dump uses `--exclude-table-data=public.intake_keys` as a deliberate fault. The script compares the original ticket and audit rows before replay and checks both outcomes. A successful demonstration requires the negative control to duplicate the ticket. It stops its processes and removes the generated test cluster on normal completion. Only run a checkout you trust. No cloud infrastructure is required.
+
+For a separate, explicitly disposable local server only, use:
+
+```sh
+python witness.py drill --port 8000 --write-test-data --save new-trace.json
+```
+
+The live drill leaves synthetic tickets in that server. It is loopback-only and bounded. The initial HTTP response is deliberately disregarded, not lost in transit. The companion ServiceOps Playwright tests actually interrupt the browser response after commit. This small lab covers no regional failover, sustained load, cloud databases or external payments. It makes no exactly-once guarantee beyond the observed service contract.
+
+## Next experiment
+
+Run one keyed submission across an actual bad rollout and rollback in an isolated cluster. Preserve the operation key across versions, compare old and new writers, and record all commit and readback evidence. Add a failing mixed-version control before claiming rollback safety.

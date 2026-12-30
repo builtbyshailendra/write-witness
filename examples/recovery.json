@@ -1,0 +1,28 @@
+{
+  "database": "16.15",
+  "live_retries": "PASS",
+  "restores": [
+    {
+      "case": "complete",
+      "tickets_and_events_match_before": true,
+      "keys_before": 1,
+      "retry_http": 200,
+      "original_id": 1,
+      "returned_id": 1,
+      "same_ticket": true,
+      "tickets_after": 1,
+      "events_after": 1
+    },
+    {
+      "case": "missing_keys",
+      "tickets_and_events_match_before": true,
+      "keys_before": 0,
+      "retry_http": 201,
+      "original_id": 1,
+      "returned_id": 2,
+      "same_ticket": false,
+      "tickets_after": 2,
+      "events_after": 2
+    }
+  ]
+}

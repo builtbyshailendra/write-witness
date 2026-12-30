@@ -1,0 +1,53 @@
+{
+  "schema": 1,
+  "fault": "discard_first_ack",
+  "retries": 7,
+  "ready": [
+    200,
+    200
+  ],
+  "attempts": [
+    {
+      "http": 201,
+      "id": 1
+    },
+    {
+      "http": 200,
+      "id": 1
+    },
+    {
+      "http": 200,
+      "id": 1
+    },
+    {
+      "http": 200,
+      "id": 1
+    },
+    {
+      "http": 200,
+      "id": 1
+    },
+    {
+      "http": 200,
+      "id": 1
+    },
+    {
+      "http": 200,
+      "id": 1
+    },
+    {
+      "http": 200,
+      "id": 1
+    }
+  ],
+  "rows": [
+    {
+      "id": 1,
+      "matches": true,
+      "events": [
+        "created"
+      ]
+    }
+  ],
+  "conflict": 409
+}
