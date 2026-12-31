@@ -2,7 +2,13 @@
 
 [![Checks and live recovery](https://github.com/builtbyshailendra/write-witness/actions/workflows/check.yml/badge.svg)](https://github.com/builtbyshailendra/write-witness/actions/workflows/check.yml)
 
-**Would a retry create another ticket after a restore?** Open [the five-panel walkthrough](index.html) locally, or replay the captured results below. Both restored PostgreSQL databases contained exactly the original support ticket and its audit event. Only one remembered the submission key.
+**Would a retry create another ticket after a restore?** Both restored PostgreSQL databases contained exactly the original support ticket and its audit event. Only one remembered the submission key.
+
+[Explore the three experiments](https://builtbyshailendra.github.io/write-witness/lab.html) · [Read the five-panel walkthrough](https://builtbyshailendra.github.io/write-witness/)
+
+The browser reads saved JSON from this repository. Switch between a restore, a rolling deployment and parallel requests. Each option shows one measured outcome. The browser never starts a database. For local use, serve this directory with `python -m http.server --bind 127.0.0.1 8080` and open `http://127.0.0.1:8080/lab.html`.
+
+The optional browser check uses Playwright with Chromium installed. Run `python browser_check.py` to compare the eight choices with the expected measurements, simulate an unavailable capture and verify recovery. It serves the fixtures in memory. The PostgreSQL CI job runs the actual experiments separately.
 
 | Disposable PostgreSQL 16.15 restore | Original ID | Returned ID | HTTP | Final tickets | Final creation events |
 |---|---:|---:|---:|---:|---:|

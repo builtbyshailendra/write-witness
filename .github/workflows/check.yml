@@ -17,6 +17,19 @@ jobs:
           status=0
           python witness.py check examples/before.json || status=$?
           test "$status" -eq 1
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install "playwright>=1.50,<2"
+      - run: python -m playwright install chromium
+      - run: python browser_check.py
   postgres:
     runs-on: ubuntu-24.04
     timeout-minutes: 10

@@ -41,6 +41,9 @@ button{padding:13px 18px;background:#102932;color:white;border:0;border-radius:6
 @media screen{article:not(.active){display:none}article{box-shadow:0 6px 24px #183e4226}main{width:min(100%,max(320px,calc((100dvh - 104px)*.8)),650px)}}
 @page{size:720px 900px;margin:0}
 @media print{html,body,main{width:720px;margin:0;padding:0}nav{display:none}article{break-after:page;print-color-adjust:exact;-webkit-print-color-adjust:exact}article:last-child{break-after:auto}}
+.explore{font:600 15px/1.45 "Segoe UI",Arial,sans-serif;display:flex;justify-content:space-between;align-items:center;gap:9px;flex-wrap:wrap}
+.explore a{color:var(--ink);padding:12px 0;text-underline-offset:4px}
+@media print{.explore{display:none}}
 </style>
 <main>
 <nav aria-label="Browse case study"><button id="prev">← Back</button><span aria-live="polite" id="where">1 / 5</span><button id="next">Next →</button></nav>
@@ -104,6 +107,7 @@ button{padding:13px 18px;background:#102932;color:white;border:0;border-radius:6
 <p class="sub">FastAPI · PostgreSQL 16.15 · Synthetic data</p>
 <footer><span>Shailendra Singh</span><span>LOCAL LAB  /  05</span></footer>
 </article>
+<div class="explore"><a href="lab.html">Explore the three tests →</a><a href="https://github.com/builtbyshailendra/write-witness">Code ↗</a></div>
 </main>
 <script>
 const pages=[...document.querySelectorAll("article")];

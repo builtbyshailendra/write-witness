@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Write Witness · Replay lab</title>
+<meta name="description" content="What happens to a retry after a restore, during a rolling release or when two servers answer? Compare captured FastAPI and PostgreSQL runs.">
+<style>
+*{box-sizing:border-box}
+:root{--ink:#102932;--green:#106143;--lime:#b9edaa;--paper:#fffaf0;--light:#dce6e4;--rust:#9c351c}
+body{margin:0;background:var(--light);color:var(--ink);font:17px/1.5 system-ui,sans-serif}
+a{color:inherit;text-underline-offset:.23em}button{font:inherit;cursor:pointer;color:inherit}
+a:focus-visible,button:focus-visible{outline:3px solid #da7900;outline-offset:4px}
+main{margin:auto;max-width:1040px;padding:0 clamp(16px,4vw,48px) 36px}
+header,footer,.row,.modes{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header,footer{font-size:15px;padding:20px 0}
+header a,footer a,.row a{padding:10px 0}header a:first-child{text-decoration:none;font-size:20px;font-weight:750}
+header a:first-child:before{content:"";display:inline-block;background:var(--green);height:12px;width:12px;border-radius:50%;margin-right:9px}
+.hero{display:grid;grid-template-columns:3fr 1fr;align-items:center;background:var(--ink);color:var(--paper);padding:clamp(22px,4vw,45px);border-radius:14px;gap:20px}
+.hero svg{width:100%;max-width:185px;justify-self:end}
+.meta,.label{font:700 13px/1.4 Consolas,monospace;letter-spacing:.05em;text-transform:uppercase}
+.hero .meta{color:var(--lime)}
+h1,h2,p{margin:0}h1{font:normal clamp(37px,5.1vw,61px)/1.02 Georgia,serif;letter-spacing:-.045em;margin:18px 0}
+h1 em{color:var(--lime)}.hero p{color:#d7e5e4;font-size:16px;max-width:57ch}
+.modes{margin:25px 0 17px;gap:7px}.modes button{border:1px solid #8a9f9b;border-radius:8px;background:transparent;font-size:16px;padding:12px 6px;flex:1;white-space:nowrap}
+.modes button[aria-pressed=true]{background:var(--ink);color:white}
+.modes button:hover{border-color:var(--ink)}
+section{background:var(--paper);padding:clamp(16px,3vw,32px);border-radius:12px}
+h2{font-size:clamp(23px,3vw,30px);line-height:1.17;letter-spacing:-.04em}
+#intro{color:#3d544f;margin-top:9px;max-width:75ch}
+#choices{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0}
+#choices button{border:1px solid #92a39a;background:transparent;border-radius:28px;min-height:44px;font-size:15px;padding:8px 16px}
+#choices button[aria-pressed=true]{border-color:var(--green);background:var(--green);color:white}
+#result{border:1px solid #ccbfa7;border-radius:9px;padding:clamp(13px,2.5vw,25px);background:white;box-shadow:0 6px 0 #ddd4c345}
+#result .stripe{display:flex;gap:6px;margin:18px 0}
+#result i{height:12px;border-radius:3px;background:var(--green);flex:1}
+#result i.more{background:repeating-linear-gradient(135deg,#ffcca8,#ffcca8 4px,#9c351c 4px,#9c351c 7px)}
+#verdict{color:var(--green);font-weight:750}#verdict.warn{color:var(--rust)}
+#metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;border-top:1px dashed #bbc1b8;padding:15px 0}
+#metrics strong{display:block;font:normal clamp(28px,4vw,41px) Georgia,serif}
+#metrics span{font-size:14px;color:#495955}
+#explain{max-width:73ch}#label{color:#46635a}
+.bottom{margin-top:15px;font-size:15px}.bottom a{color:var(--green);font-weight:650}
+#note{max-width:76ch;margin:18px 0 6px;font-size:15px;color:#314a45}
+@media(max-width:680px){
+ .hero{display:block}.hero svg{display:none}header{padding:9px 0}.modes button{font-size:14px}.modes{margin:18px 0 12px;gap:5px}
+ #metrics{gap:9px}#metrics span{font-size:13px}.hero p,body{font-size:16px}
+ #choices{gap:5px}#choices button{padding:8px 12px;font-size:14px}
+}
+@media(max-width:380px){.modes button{font-size:13px;padding-inline:2px}header a:first-child{font-size:17px}header{font-size:13px}}
+</style>
+<main>
+<header><a href="./">Write Witness</a><a href="https://github.com/builtbyshailendra/write-witness">Source code ↗</a></header>
+<div class="hero">
+  <div><div class="meta">FastAPI · PostgreSQL &nbsp; / &nbsp; Lab notes</div>
+  <h1>One request.<br><em>How many tickets?</em></h1>
+  <p>Explore recorded results from three local experiments. Change one condition and check what the database kept.</p></div>
+  <svg viewBox="0 0 174 168" aria-hidden="true">
+    <g transform="rotate(13,85,88)" fill="#fbb489"><rect x="46" y="15" width="111" height="132" rx="8"/><path d="M60 46h82M60 58h63" stroke="#51291e" stroke-width="5"/></g>
+    <g transform="rotate(-9,77,90)"><rect x="19" y="26" width="112" height="126" rx="8" fill="#fffaf0" stroke="#102932" stroke-width="4"/>
+    <path d="M20 111h110" stroke="#102932" stroke-width="2" stroke-dasharray="5 4"/>
+    <text x="36" y="91" font-size="56" font-family="Georgia" fill="#102932">#1</text><path d="M36 129h78" stroke="#106143" stroke-width="7"/></g>
+    <circle cx="128" cy="112" r="28" fill="#b9edaa" stroke="#102932" stroke-width="4"/>
+    <path d="M115 111l9 10 17-18" fill="none" stroke="#102932" stroke-width="5"/>
+  </svg>
+</div>
+<nav class="modes" aria-label="Experiment">
+<button aria-pressed="true" data-mode="restore">01 Restore</button>
+<button aria-pressed="false" data-mode="rollout">02 Rollout</button>
+<button aria-pressed="false" data-mode="race">03 Parallel</button>
+</nav>
+<section aria-labelledby="title">
+  <h2 id="title">Reading the captured results…</h2>
+  <p id="intro"></p><div id="choices" role="group" aria-label="Recorded conditions"></div>
+  <div id="result" aria-live="polite" aria-atomic="true" hidden>
+    <div class="row"><div class="label" id="label"></div><div id="verdict"></div></div>
+    <div class="stripe" aria-hidden="true"></div>
+    <div id="metrics"></div><p id="explain"></p>
+  </div>
+  <div class="row bottom"><span>Each segment represents one stored ticket. Stripes mark excess tickets.</span><a id="raw" href="examples/recovery.json">View JSON ↗</a></div>
+</section>
+<p id="note">These are captured observations from synthetic requests. Selecting a condition reads a local JSON file. It never starts a server or writes a ticket. A retry key lets the server recognize a repeated submission.</p>
+<noscript>The interactive comparison needs JavaScript. Read the results in the linked repository or open the JSON files.</noscript>
+<footer><a href="./">← Restore walkthrough</a><a href="https://builtbyshailendra.github.io/">Shailendra Singh · Portfolio ↗</a></footer>
+</main>
+<script src="lab.js"></script>
+</html>
