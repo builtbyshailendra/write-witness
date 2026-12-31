@@ -26,6 +26,10 @@ def valid_id(n):
     return type(n) is int and n > 0
 
 
+def valid_status(method, code):
+    return type(code) is int and (200 <= code < 300 or (method == "POST" and code == 409))
+
+
 def verdict(trace):
     """A missing observation is different from an observed contract violation."""
     try:
@@ -36,17 +40,17 @@ def verdict(trace):
         require(type(retries) is int and 1 <= retries <= 16, "invalid retry count")
         observed = trace["attempts"]
         require(isinstance(observed, list) and len(observed) == 1 + retries, "incomplete attempt set")
-        require(all(isinstance(a, dict) and type(a["http"]) is int and valid_id(a["id"]) for a in observed),
+        require(all(isinstance(a, dict) and valid_status("POST", a["http"]) and valid_id(a["id"]) for a in observed),
                 "invalid response evidence")
         require(isinstance(trace["ready"], list) and len(trace["ready"]) == 2
-                and all(type(x) is int for x in trace["ready"]), "missing readiness sample")
+                and all(valid_status("GET", x) for x in trace["ready"]), "invalid readiness sample")
         rows = trace["rows"]
         require(isinstance(rows, list) and all(
             isinstance(r, dict) and valid_id(r["id"]) and type(r["matches"]) is bool
             and isinstance(r["events"], list) and all(isinstance(e, str) for e in r["events"])
             for r in rows), "malformed readback")
         require(len({r["id"] for r in rows}) == len(rows), "ambiguous duplicate readback IDs")
-        require(type(trace["conflict"]) is int, "missing changed-payload result")
+        require(valid_status("POST", trace["conflict"]), "invalid changed-payload result")
     except (InvalidEvidence, TypeError, KeyError) as error:
         return {"outcome": "INCOMPLETE", "reasons": [str(error)]}
 
@@ -86,8 +90,9 @@ def drill(port, retries):
             reply = conn.getresponse()
             data = reply.read(2_000_001)
             require(len(data) <= 2_000_000, "response too large for this lab")
-            require(200 <= reply.status < 300 or (method == "POST" and reply.status == 409),
-                    f"unexpected HTTP {reply.status} from {path}")
+            # Bounded reads can return a valid JSON prefix even after an early EOF.
+            require(reply.length in (None, 0), "truncated response")
+            require(valid_status(method, reply.status), f"unexpected HTTP {reply.status} from {path}")
             return reply.status, json.loads(data)
         finally:
             conn.close()
@@ -120,6 +125,9 @@ def drill(port, retries):
         path = f"{base}/{ticket_id}"
         _, detail = call("GET", path)
         _, history = call("GET", path + "/events")
+        require(isinstance(detail, dict) and valid_id(detail.get("id")), "invalid detail ID")
+        require(isinstance(history, list) and all(
+            isinstance(e, dict) and valid_id(e.get("request_id")) for e in history), "invalid event ID")
         rows.append({"id": ticket_id,
                      "matches": all(r.get("requested_by") == "asha" and r.get("id") == ticket_id
                                      and all(r.get(k) == v for k, v in payload.items()) for r in (ticket, detail))

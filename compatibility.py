@@ -1,5 +1,6 @@
 """Run two trusted ServiceOps revisions against one disposable DB per pair."""
 import argparse
+from contextlib import contextmanager
 from http.client import HTTPConnection
 import json
 from pathlib import Path
@@ -8,16 +9,27 @@ from recovery_demo import cluster, ensure, serve
 import subprocess
 
 
-def post(port, key="deployment-window"):
+@contextmanager
+def pending_post(port, key):
+    """Send a request and let the caller choose when to read the response."""
     http = HTTPConnection("127.0.0.1", port, timeout=10)
     try:
         http.request("POST", "/api/requests", json.dumps({"title": "Upgrade drill", "category": "access"}),
                      {"Content-Type": "application/json", "X-Acting-As": "asha",
                       "Idempotency-Key": key})
-        response = http.getresponse()
-        return response.status, json.loads(response.read())["id"]
+        yield http
     finally:
         http.close()
+
+
+def read_reply(http):
+    response = http.getresponse()
+    return response.status, json.loads(response.read())["id"]
+
+
+def post(port, key="deployment-window"):
+    with pending_post(port, key) as http:
+        return read_reply(http)
 
 
 def exercise(old, new):

@@ -1,16 +1,30 @@
 [
   {
     "writers": "new_new",
-    "intents": 5,
-    "requests": 10,
-    "tickets": 5,
-    "creation_events": 5
+    "simultaneous": {
+      "intents": 5,
+      "requests": 10,
+      "tickets": 5,
+      "creation_events": 5
+    },
+    "delayed_reply": {
+      "original_id": 11,
+      "retry_id": 11,
+      "retry_http": 200
+    }
   },
   {
     "writers": "new_old",
-    "intents": 5,
-    "requests": 10,
-    "tickets": 10,
-    "creation_events": 10
+    "simultaneous": {
+      "intents": 5,
+      "requests": 10,
+      "tickets": 10,
+      "creation_events": 10
+    },
+    "delayed_reply": {
+      "original_id": 11,
+      "retry_id": 12,
+      "retry_http": 201
+    }
   }
 ]

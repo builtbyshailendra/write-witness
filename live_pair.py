@@ -5,8 +5,9 @@ import json
 from pathlib import Path
 import subprocess
 from threading import Barrier
+import time
 
-from compatibility import post
+from compatibility import pending_post, post, read_reply
 from recovery_demo import cluster, ensure, serve
 
 
@@ -32,6 +33,37 @@ def request_pair(ports, key, pool):
     return list(pool.map(send, ports))
 
 
+def stored_ids(env, database):
+    sql = """SELECT r.id, count(e.id), count(e.id) FILTER (WHERE e.action='created')
+             FROM service_requests r LEFT JOIN audit_events e ON e.request_id=r.id
+             GROUP BY r.id ORDER BY r.id"""
+    rows = subprocess.check_output(["psql", "-XAt", "-v", "ON_ERROR_STOP=1", "-d", database,
+                                    "-c", sql], env=env, timeout=10, text=True).splitlines()
+    ids = set()
+    for row in rows:
+        ticket, total, created = map(int, row.split("|"))
+        ensure((total, created) == (1, 1), "missing or unexpected creation history")
+        ids.add(ticket)
+    return ids
+
+
+def delayed_reply(first, second, key, readback, previous, compatible):
+    # Leave the first socket unread. A different database connection must see
+    # the committed ticket and its audit event before the retry is allowed.
+    with pending_post(first, key) as http:
+        deadline = time.monotonic() + 5
+        while (current := readback()) == previous:
+            ensure(time.monotonic() < deadline, "no committed ticket before retry")
+            time.sleep(0.05)
+        ensure(previous < current and len(current - previous) == 1, "unexpected change before retry")
+        replay = post(second, key)
+        original = read_reply(http)
+    ensure(original[0] == 201 and original[1] in current - previous, "wrong original ticket")
+    ids = check_pair([original, replay], compatible)
+    ensure(previous.isdisjoint(ids) and readback() == (previous | ids), "unexpected rows after retry")
+    return {"original_id": original[1], "retry_id": replay[1], "retry_http": replay[0]}
+
+
 def run(old, new, rounds=5):
     results = []
     with cluster() as (env, _), ThreadPoolExecutor(max_workers=2) as pool:
@@ -45,15 +77,16 @@ def run(old, new, rounds=5):
                     ids = check_pair(replies, label == "new_new")
                     ensure(seen.isdisjoint(ids), "two different intents shared a ticket")
                     seen.update(ids)
-            sql = """SELECT r.id, count(e.id), count(e.id) FILTER (WHERE e.action='created')
-                     FROM service_requests r LEFT JOIN audit_events e ON e.request_id=r.id
-                     GROUP BY r.id ORDER BY r.id"""
-            rows = subprocess.check_output(["psql", "-XAt", "-v", "ON_ERROR_STOP=1", "-d", database,
-                                            "-c", sql], env=env, timeout=20, text=True).splitlines()
-            ensure(rows == [f"{ticket}|1|1" for ticket in sorted(seen)],
-                   "stored rows or creation history do not match every returned ID")
-            results.append({"writers": label, "intents": rounds, "requests": 2 * rounds,
-                            "tickets": len(rows), "creation_events": len(rows)})
+
+                def readback():
+                    return stored_ids(env, database)
+
+                ensure(readback() == seen, "stored rows do not match every returned ID")
+                delayed = delayed_reply(one, two, "held", readback, seen, label == "new_new")
+                results.append({"writers": label, "simultaneous": {
+                    "intents": rounds, "requests": 2 * rounds,
+                    "tickets": len(seen), "creation_events": len(seen)},
+                    "delayed_reply": delayed})
     return results
 
 
