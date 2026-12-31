@@ -71,6 +71,21 @@ python compatibility.py ../serviceops-original/backend ../serviceops-workbench/b
 
 [Captured matrix](examples/compatibility.json). The old server ignores the key. It can either miss recording it or fail to look it up. Upgrade every writer first, including rollback candidates. Verify a keyed replay through each version before enabling client retries. Treat pre-upgrade submissions without stored keys as unresolved and reconcile them before replaying. If a rollback requires the original server, hold keyed retries until a compatible writer is available. Retain the mapping when backing up and restoring. Never deduplicate by title alone.
 
-## Next experiment
+## What if two servers receive the same submission?
 
-Run one keyed submission across an actual bad rollout and rollback in an isolated cluster. Preserve the operation key across versions and record commit and readback evidence. The current experiment uses sequential processes on loopback and makes no claim about traffic through a cluster.
+Start two API processes against the same disposable PostgreSQL database. For each of five distinct keys, release two clients from a barrier together, one per server. Compare the HTTP responses and check every returned ID against the ticket and audit tables.
+
+```sh
+python live_pair.py ../serviceops-original/backend ../serviceops-workbench/backend
+```
+
+| Live writers | Distinct keys | Requests | Tickets | Creation events |
+|---|---:|---:|---:|---:|
+| New + new | 5 | 10 | 5 | 5 |
+| New + old | 5 | 10 | 10 | 10 |
+
+[Captured results](examples/live_pair.json). Either updated process can win the race. The other must return the same ID. The mixed pair shows how leaving a single incompatible writer in rotation can break retries. Synchronizing the clients does not guarantee any particular ordering inside PostgreSQL.
+
+## What happened during a Kubernetes rollback?
+
+The separate [Deploy Baseline drill](https://github.com/builtbyshailendra/deploy-baseline/actions/runs/52895012310) tested a failed rollout with a compatible serving version. During that run, 33 keyed retries and a final replay kept ticket #2 and one creation event. All 332 readiness probes succeeded over 69 seconds. The restore drill then detected a changed title despite unchanged row counts, restored all four tickets and ten events, and verified that a replay returned the existing ID. These observations are from one isolated kind cluster. The mixed-version failure above remains a separate test.

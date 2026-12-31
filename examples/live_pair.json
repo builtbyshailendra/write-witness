@@ -1,0 +1,16 @@
+[
+  {
+    "writers": "new_new",
+    "intents": 5,
+    "requests": 10,
+    "tickets": 5,
+    "creation_events": 5
+  },
+  {
+    "writers": "new_old",
+    "intents": 5,
+    "requests": 10,
+    "tickets": 10,
+    "creation_events": 10
+  }
+]

@@ -8,12 +8,12 @@ from recovery_demo import cluster, ensure, serve
 import subprocess
 
 
-def post(port):
+def post(port, key="deployment-window"):
     http = HTTPConnection("127.0.0.1", port, timeout=10)
     try:
         http.request("POST", "/api/requests", json.dumps({"title": "Upgrade drill", "category": "access"}),
                      {"Content-Type": "application/json", "X-Acting-As": "asha",
-                      "Idempotency-Key": "deployment-window"})
+                      "Idempotency-Key": key})
         response = http.getresponse()
         return response.status, json.loads(response.read())["id"]
     finally:

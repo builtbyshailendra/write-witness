@@ -49,3 +49,5 @@ jobs:
         run: python recovery_demo.py current/backend
       - name: Verify old and new writer combinations
         run: python compatibility.py original/backend current/backend
+      - name: Race two live API processes and compare stored ticket IDs
+        run: python live_pair.py original/backend current/backend

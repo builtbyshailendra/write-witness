@@ -5,6 +5,7 @@ from unittest.mock import patch
 from http.client import IncompleteRead
 
 from witness import InvalidEvidence, drill, main, verdict
+from live_pair import check_pair
 
 
 class CheckEvidence(unittest.TestCase):
@@ -17,6 +18,18 @@ class CheckEvidence(unittest.TestCase):
 
     def test_patched_service(self):
         self.expect("PASS")
+
+    def test_either_process_can_win_the_race(self):
+        for pair in ([(200, 5), (201, 5)], [(201, 5), (200, 5)]):
+            self.assertEqual(check_pair(pair, True), {5})
+        self.assertEqual(check_pair([(201, 5), (201, 6)], False), {5, 6})
+
+    def test_two_creations_or_two_different_ids_are_not_valid_replays(self):
+        for pair in ([(201, 5), (201, 5)], [(200, 5), (201, 6)], [(201, 5)]):
+            with self.subTest(pair=pair), self.assertRaises(RuntimeError):
+                check_pair(pair, True)
+        with self.assertRaises(RuntimeError):
+            check_pair([(201, 1), (200, 1)], False)
 
     def test_restore_negative_control_is_explicit(self):
         report = json.loads((self.examples / "recovery.json").read_text())
