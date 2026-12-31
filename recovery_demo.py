@@ -51,7 +51,12 @@ def cluster():
                env=env, check=True, stdout=sp.DEVNULL)
         key.unlink()
         ctl = ["pg_ctl", "-w", "-D", cluster_path]
-        sp.run([*ctl, "-l", root / "log", "-o", f"-h {host} -p {port}", "start"],
+        # Linux packages often default to a socket directory owned by postgres.
+        # This private test cluster only needs TCP on the loopback interface.
+        options = f"-h {host} -p {port}"
+        if os.name != "nt":
+            options += " -c unix_socket_directories="
+        sp.run([*ctl, "-l", root / "log", "-o", options, "start"],
                env=env, check=True, stdout=sp.DEVNULL)
         try:
             yield env, root

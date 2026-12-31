@@ -1,4 +1,4 @@
-name: Check saved evidence
+name: Checks and live recovery
 on: [push, pull_request]
 permissions:
   contents: read
@@ -17,3 +17,35 @@ jobs:
           status=0
           python witness.py check examples/before.json || status=$?
           test "$status" -eq 1
+  postgres:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/checkout@v4
+        with:
+          repository: builtbyshailendra/serviceops-workbench
+          ref: 07cab4aae4adf6311fbf2735e2c7fe9c4c43901d
+          path: current
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: builtbyshailendra/serviceops-workbench
+          ref: 6f4f9455dbcd175553ee3ac08762c44ea9c97d1c
+          path: original
+          persist-credentials: false
+      - name: Prepare local PostgreSQL and pinned app dependencies
+        run: |
+          set -eu
+          test -x /usr/lib/postgresql/16/bin/initdb || (sudo apt-get update && sudo apt-get install -y postgresql-16)
+          echo "/usr/lib/postgresql/16/bin" >> "$GITHUB_PATH"
+          python -m pip install -r current/backend/requirements.txt
+      - name: Restore both dumps and replay a submission
+        run: python recovery_demo.py current/backend
+      - name: Verify old and new writer combinations
+        run: python compatibility.py original/backend current/backend

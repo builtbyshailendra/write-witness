@@ -1,5 +1,7 @@
 # Write Witness
 
+[![Checks and live recovery](https://github.com/builtbyshailendra/write-witness/actions/workflows/check.yml/badge.svg)](https://github.com/builtbyshailendra/write-witness/actions/workflows/check.yml)
+
 **Would a retry create another ticket after a restore?** Open [the five-panel walkthrough](index.html) locally, or replay the captured results below. Both restored PostgreSQL databases contained exactly the original support ticket and its audit event. Only one remembered the submission key.
 
 | Disposable PostgreSQL 16.15 restore | Original ID | Returned ID | HTTP | Final tickets | Final creation events |
@@ -32,9 +34,12 @@ The tests use a single lab actor, an isolated API with an unpaginated request li
 
 ## Reproduce with PostgreSQL
 
-Use the trusted local ServiceOps Workbench backend containing retry support (commit 07cab4a or equivalent). The review pack contains its patch against public commit 6f4f9455dbcd175553ee3ac08762c44ea9c97d1c. Prepare a separate Python 3.12 virtual environment with the backend's pinned dependencies. Put PostgreSQL 16 client and server tools on PATH. Run as an unprivileged user.
+From a fresh checkout of this project, use the pinned [ServiceOps Workbench backend](https://github.com/builtbyshailendra/serviceops-workbench/commit/07cab4aae4adf6311fbf2735e2c7fe9c4c43901d). Prepare a separate Python 3.12 virtual environment and put PostgreSQL 16 client and server tools on PATH. Run as an unprivileged user. Use fresh sibling directories for both revisions.
 
 ```sh
+git clone https://github.com/builtbyshailendra/serviceops-workbench.git ../serviceops-workbench
+git -C ../serviceops-workbench switch --detach 07cab4aae4adf6311fbf2735e2c7fe9c4c43901d
+git -C ../serviceops-workbench worktree add --detach ../serviceops-original 6f4f9455dbcd175553ee3ac08762c44ea9c97d1c
 python -m pip install -r ../serviceops-workbench/backend/requirements.txt
 python recovery_demo.py ../serviceops-workbench/backend
 ```
